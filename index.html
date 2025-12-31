@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⏰ FocusClock</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --glass: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --shadow: 0 8px 32px rgba(0,0,0,0.1);
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+            --text: #ffffff; --text-muted: #cbd5e1;
+        }
+        [data-theme="light"] {
+            --bg: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            --glass: rgba(255, 255, 255, 0.9);
+            --glass-border: rgba(255, 255, 255, 0.8);
+            --text: #1e293b; --text-muted: #64748b;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Inter', sans-serif; height: 100vh; 
+            background: var(--bg); color: var(--text); overflow: hidden;
+            transition: all 0.4s ease;
+        }
+        .container { height: 100vh; display: flex; flex-direction: column; padding: 24px; max-width: 1400px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
+        .title { font-size: 2.5rem; font-weight: 700; background: rgba(255,255,255,0.2); padding: 12px 24px; border-radius: 20px; backdrop-filter: blur(20px); }
+        .controls { display: flex; gap: 12px; }
+        .icon-btn { width: 50px; height: 50px; border-radius: 12px; border: 1px solid var(--glass-border); background: var(--glass); backdrop-filter: blur(20px); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.3s ease; font-size: 1.2rem; }
+        .icon-btn:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+        .test-btn { background: var(--danger) !important; color: white !important; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{transform:scale(1);}50%{transform:scale(1.05);} }
+        .main-content { flex: 1; display: flex; gap: 24px; }
+        @media (max-width: 1024px) { .main-content { flex-direction: column; } }
+        .sidebar { width: 380px; display: flex; flex-direction: column; gap: 24px; }
+        .panel { background: var(--glass); border-radius: 24px; backdrop-filter: blur(20px); border: 1px solid var(--glass-border); padding: 32px; box-shadow: var(--shadow); }
+        .input-group { display: flex; flex-direction: column; gap: 16px; }
+        .input-field, select { width: 100%; padding: 16px 20px; border: none; border-radius: 16px; background: rgba(255,255,255,0.2); color: var(--text); font-size: 16px; font-family: inherit; }
+        .input-field:focus, select:focus { outline: none; background: rgba(255,255,255,0.3); box-shadow: 0 0 0 3px rgba(255,255,255,0.2); }
+        .input-field::placeholder { color: var(--text-muted); }
+        .add-btn { height: 56px; border: none; border-radius: 16px; background: var(--success); color: white; font-weight: 600; font-size: 16px; cursor: pointer; transition: all 0.3s ease; }
+        .add-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+        .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 20px; }
+        .stat-item { text-align: center; padding: 24px; background: rgba(255,255,255,0.2); border-radius: 16px; }
+        .stat-number { font-size: 2rem; font-weight: 700; color: var(--success); }
+        .stat-label { font-size: 0.875rem; color: var(--text-muted); }
+        .projects-panel { flex: 1; display: flex; flex-direction: column; }
+        .projects-header { display: flex; gap: 16px; align-items: center; margin-bottom: 24px; flex-wrap: wrap; }
+        .search-input { flex: 1; max-width: 350px; }
+        .projects-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; overflow-y: auto; }
+        .projects-grid::-webkit-scrollbar { width: 8px; }
+        .projects-grid::-webkit-scrollbar-track { background: rgba(255,255,255,0.1); }
+        .projects-grid::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); }
+        .project-card { background: var(--glass); border-radius: 20px; border: 1px solid var(--glass-border); padding: 28px; cursor: pointer; transition: all 0.3s ease; box-shadow: var(--shadow); position: relative; }
+        .project-card:hover { transform: translateY(-8px); box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .status-dot { position: absolute; top: 24px; right: 24px; width: 14px; height: 14px; border-radius: 50%; }
+        .status-ontrack .status-dot { background: var(--success); }
+        .status-soon .status-dot { background: var(--warning); animation: pulse 1.5s infinite; }
+        .status-overdue .status-dot { background: var(--danger); animation: pulse 0.8s infinite; }
+        .project-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 8px; }
+        .live-countdown { font-size: 1.2rem; font-weight: 600; margin-bottom: 12px; }
+        .project-meta { font-size: 0.9rem; color: var(--text-muted); display: flex; gap: 12px; margin-bottom: 16px; }
+        .progress-bar { height: 8px; background: rgba(255,255,255,0.2); border-radius: 4px; overflow: hidden; margin-bottom: 16px; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--success), var(--warning)); border-radius: 4px; transition: width 0.3s ease; }
+        .card-actions { display: flex; gap: 8px; opacity: 0; transition: opacity 0.3s ease; }
+        .project-card:hover .card-actions { opacity: 1; }
+        .action-btn { padding: 8px 16px; border: none; border-radius: 10px; font-size: 0.9rem; cursor: pointer; transition: all 0.2s ease; }
+        .btn-calendar { background: #3b82f6; color: white; }
+        .btn-email { background: #f97316; color: white; }
+        .btn-progress { background: var(--success); color: white; }
+        .btn-delete { background: var(--danger); color: white; }
+        .checkbox { width: 20px; height: 20px; accent-color: var(--danger); margin-right: 8px; }
+        .alert-toast { position: fixed; top: 32px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, var(--danger), #dc2626); color: white; padding: 20px 40px; border-radius: 16px; font-weight: 600; font-size: 1.1rem; backdrop-filter: blur(20px); box-shadow: var(--shadow); opacity: 0; transform: translateX(-50%) translateY(-20px); transition: all 0.4s ease; z-index: 1000; min-width: 360px; }
+        .alert-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .alert-toast.success { background: linear-gradient(135deg, var(--success), #059669); }
+        @media (max-width: 768px) { .container { padding: 16px; } .sidebar { width: 100%; } .projects-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body data-theme="dark">
+    <div class="container">
+        <div class="header">
+            <h1 class="title">⏰ FocusClock</h1>
+            <div class="controls">
+                <button class="icon-btn test-btn" id="testAlert" title="Test Alert">🧪</button>
+                <button class="icon-btn" id="soundToggle" title="Sound">🔊</button>
+                <button class="icon-btn" id="themeToggle" title="Theme">🌙</button>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="panel">
+                    <div class="input-group">
+                        <input type="text" class="input-field" id="projectName" placeholder="📚 Project/Assignment">
+                        <select class="input-field" id="projectClass">
+                            <option value="">📂 All Classes</option>
+                            <option value="Math">📐 Math</option>
+                            <option value="CS101">💻 CS101</option>
+                            <option value="English">📖 English</option>
+                            <option value="Physics">⚛️ Physics</option>
+                        </select>
+                        <input type="datetime-local" class="input-field" id="deadline">
+                        <textarea class="input-field" id="summary" rows="3" placeholder="📝 Description..."></textarea>
+                        <button class="add-btn" id="addBtn">➕ Add Task</button>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="stat-grid">
+                        <div class="stat-item">
+                            <div class="stat-number" id="totalCount">0</div>
+                            <div class="stat-label">Total</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="completedCount">0</div>
+                            <div class="stat-label">Completed</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="overdueCount">0</div>
+                            <div class="stat-label">Overdue</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="projects-panel">
+                <div class="projects-header">
+                    <input type="text" class="search-input input-field" id="searchInput" placeholder="🔍 Search...">
+                    <div style="display:flex;gap:8px;">
+                        <input type="checkbox" id="selectAll">
+                        <button class="action-btn btn-delete" id="bulkDelete" style="display:none;padding:8px 16px;">Delete</button>
+                    </div>
+                </div>
+                <div class="projects-grid" id="projectsGrid"></div>
+            </div>
+        </div>
+    </div>
+    <div class="alert-toast" id="alertToast"></div>
+
+    <script>
+        let projects = JSON.parse(localStorage.getItem('projects')) || [];
+        let isSoundEnabled = localStorage.getItem('soundEnabled') !== 'false';
+        let currentTheme = localStorage.getItem('theme') || 'dark';
+        let audioContext = null;
+        let selectedProjects = new Set();
+
+        document.body.dataset.theme = currentTheme;
+        document.getElementById('soundToggle').textContent = isSoundEnabled ? '🔊' : '🔕';
+
+        function initAudio() {
+            if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        async function resumeAudio() {
+            if (audioContext?.state === 'suspended') await audioContext.resume();
+        }
+
+        function playAlertSound() {
+            if (!isSoundEnabled) return;
+            initAudio();
+            const tones = [{freq: 800}, {freq: 1000}, {freq: 650}];
+            tones.forEach((tone, i) => {
+                setTimeout(() => {
+                    const osc = audioContext.createOscillator();
+                    const gain = audioContext.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioContext.destination);
+                    osc.frequency.value = tone.freq;
+                    osc.type = 'square';
+                    gain.gain.setValueAtTime(0, audioContext.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.3, audioContext.currentTime + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+                    osc.start(audioContext.currentTime);
+                    osc.stop(audioContext.currentTime + 0.4);
+                }, i * 400);
+            });
+        }
+
+        function showToast(message, type = 'default') {
+            const toast = document.getElementById('alertToast');
+            toast.textContent = message;
+            if (type === 'success') toast.classList.add('success');
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show', 'success');
+            }, 4000);
+        }
+
+        function getStatus(deadline) {
+            const diff = new Date(deadline) - Date.now();
+            if (diff < 0) return 'status-overdue';
+            return diff < 86400000 ? 'status-soon' : 'status-ontrack';
+        }
+
+        function formatCountdown(deadline) {
+            const diff = new Date(deadline) - Date.now();
+            if (diff < 0) return '🚨 OVERDUE';
+            const days = Math.floor(diff / 86400000);
+            const hours = Math.floor((diff % 86400000) / 3600000);
+            const minutes = Math.floor((diff % 3600000) / 60000);
+            return `${days}d ${hours}h ${minutes}m`;
+        }
+
+        function renderProjects(filtered = projects) {
+            const grid = document.getElementById('projectsGrid');
+            grid.innerHTML = filtered.map(p => {
+                const status = getStatus(p.deadline);
+                return `
+                    <div class="project-card ${status}" data-id="${p.id}">
+                        <input type="checkbox" class="checkbox" data-id="${p.id}">
+                        <div class="status-dot"></div>
+                        <div class="project-title">${p.name}</div>
+                        <div class="live-countdown">${formatCountdown(p.deadline)}</div>
+                        <div class="project-meta">
+                            <span>📂 ${p.class || 'General'}</span>
+                            <span>📊 ${p.progress || 0}%</span>
+                        </div>
+                        ${p.summary ? `<div style="color:var(--text-muted);margin-top:12px;">${p.summary}</div>` : ''}
+                        <div class="progress-bar"><div class="progress-fill" style="width:${p.progress || 0}%"></div></div>
+                        <div class="card-actions">
+                            <button class="action-btn btn-progress" onclick="toggleComplete(${p.id})">✅</button>
+                            <button class="action-btn btn-calendar" onclick="exportCalendar(${p.id})">📆</button>
+                            <button class="action-btn btn-delete" onclick="deleteProject(${p.id})">🗑️</button>
+                        </div>
+                    </div>`;
+            }).join('');
+            updateStats();
+        }
+
+        function updateStats() {
+            const total = projects.length;
+            const completed = projects.filter(p => p.completed).length;
+            const overdue = projects.filter(p => !p.completed && getStatus(p.deadline) === 'status-overdue').length;
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('completedCount').textContent = completed;
+            document.getElementById('overdueCount').textContent = overdue;
+        }
+
+        function saveData() {
+            localStorage.setItem('projects', JSON.stringify(projects));
+            localStorage.setItem('soundEnabled', isSoundEnabled);
+            localStorage.setItem('theme', currentTheme);
+        }
+
+        function addProject() {
+            const name = document.getElementById('projectName').value.trim();
+            const clasz = document.getElementById('projectClass').value;
+            const deadline = document.getElementById('deadline').value;
+            const summary = document.getElementById('summary').value.trim();
+            if (name && deadline) {
+                projects.unshift({
+                    id: Date.now(),
+                    name, class: clasz, deadline, summary,
+                    progress: 0, completed: false
+                });
+                document.getElementById('projectName').value = '';
+                document.getElementById('projectClass').value = '';
+                document.getElementById('deadline').value = '';
+                document.getElementById('summary').value = '';
+                saveData();
+                renderProjects();
+                showToast('✅ Task added successfully!');
+            }
+        }
+
+        function deleteProject(id) {
+            projects = projects.filter(p => p.id !== id);
+            saveData();
+            renderProjects();
+            showToast('🗑️ Task deleted');
+        }
+
+        function toggleComplete(id) {
+            const project = projects.find(p => p.id === id);
+            if (project) {
+                project.completed = !project.completed;
+                project.progress = project.completed ? 100 : 0;
+                saveData();
+                renderProjects();
+                showToast(project.completed ? '🎉 Completed!' : '📋 Reopened');
+            }
+        }
+
+        function exportCalendar(id) {
+            const project = projects.find(p => p.id === id);
+            const ics = `BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+DTSTART:${new Date(project.deadline).toISOString().replace(/[:-]/g,'')}
+SUMMARY:${project.name}
+DESCRIPTION:${project.summary || ''}
+END:VEVENT
+END:VCALENDAR`;
+            const blob = new Blob([ics], {type: 'text/calendar'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${project.name}.ics`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('📆 Added to calendar!');
+        }
+
+        function filterProjects() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = projects.filter(p => 
+                p.name.toLowerCase().includes(search) ||
+                p.summary?.toLowerCase().includes(search) ||
+                p.class?.toLowerCase().includes(search)
+            );
+            renderProjects(filtered);
+        }
+
+        function checkAlerts() {
+            const now = Date.now();
+            projects.forEach(p => {
+                if (p.completed) return;
+                const diff = new Date(p.deadline).getTime() - now;
+                if (diff > 0 && diff < 600000) { // 10 minutes
+                    playAlertSound();
+                    showToast(`${p.name} due soon!`);
+                } else if (diff < 0) { // Overdue
+                    playAlertSound();
+                    showToast(`${p.name} is OVERDUE!`);
+                }
+            });
+        }
+
+        // Event Listeners
+        document.getElementById('addBtn').onclick = addProject;
+        document.getElementById('testAlert').onclick = async () => {
+            await resumeAudio();
+            playAlertSound();
+            showToast('🧪 Test alert working!');
+        };
+        document.getElementById('soundToggle').onclick = () => {
+            isSoundEnabled = !isSoundEnabled;
+            document.getElementById('soundToggle').textContent = isSoundEnabled ? '🔊' : '🔕';
+            saveData();
+        };
+        document.getElementById('themeToggle').onclick = () => {
+            currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.body.dataset.theme = currentTheme;
+            saveData();
+        };
+        document.getElementById('searchInput').oninput = filterProjects;
+        document.getElementById('selectAll').onchange = (e) => {
+            projects.forEach(p => e.target.checked ? selectedProjects.add(p.id) : selectedProjects.delete(p.id));
+            renderProjects();
+        };
+        document.getElementById('bulkDelete').onclick = () => {
+            projects = projects.filter(p => !selectedProjects.has(p.id));
+            selectedProjects.clear();
+            saveData();
+            renderProjects();
+            showToast('🗑️ Bulk delete complete');
+        };
+        document.addEventListener('change', (e) => {
+            if (e.target.classList.contains('checkbox')) {
+                const id = parseInt(e.target.dataset.id);
+                e.target.checked ? selectedProjects.add(id) : selectedProjects.delete(id);
+                document.getElementById('bulkDelete').style.display = selectedProjects.size ? 'block' : 'none';
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') addProject();
+        });
+
+        // Live countdowns
+        setInterval(() => {
+            document.querySelectorAll('.live-countdown').forEach(el => {
+                const deadline = el.dataset.deadline || el.closest('.project-card').dataset.deadline;
+                if (deadline) el.textContent = formatCountdown(deadline);
+            });
+        }, 60000);
+
+        // Init
+        renderProjects();
+        setInterval(checkAlerts, 30000);
+        ['click', 'keydown'].forEach(ev => document.addEventListener(ev, resumeAudio, {once: true}));
+        showToast('🚀 FocusClock ready!');
+    </script>
+</body>
+</html>
